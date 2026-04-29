@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>校园预约系统</title>
+</head>
+<body>
+  <div id="app"></div>
+  <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <script>
+    const { createApp } = Vue
+    createApp({
+      data() {
+        return {
+          shops: [],
+          orders: [],
+          book: { shopId: '', username: '', phone: '', bookDate: '' }
+        }
+      },
+      mounted() { this.getShops(); this.getOrders() },
+      methods: {
+        async getShops() {
+          const res = await axios.get('http://localhost:9090/api/shops')
+          this.shops = res.data.data
+        },
+        async submit() {
+          await axios.post('http://localhost:9090/api/order', this.book)
+          alert('预约成功')
+          location.reload()
+        },
+        async getOrders() {
+          const res = await axios.get('http://localhost:9090/api/orders')
+          this.orders = res.data.data
+        },
+        async confirm(id) {
+          await axios.post(`http://localhost:9090/api/confirm/${id}`)
+          this.getOrders()
+        }
+      },
+      template: `
+        <div style="max-width:1000px;margin:40px auto;padding:0 20px;">
+          <h2>校园商家预约系统</h2>
+          <div style="margin:20px 0;">
+            <select v-model="book.shopId" style="padding:8px;width:200px;margin-right:10px;">
+              <option v-for="s in shops" :value="s.id">{{s.name}}</option>
+            </select>
+            <input v-model="book.username" placeholder="姓名" style="padding:8px;width:120px;">
+            <input v-model="book.phone" placeholder="电话" style="padding:8px;width:140px;">
+            <input v-model="book.bookDate" placeholder="日期 如 2025-12-25" style="padding:8px;width:160px;">
+            <button @click="submit" style="padding:8px 16px;">提交预约</button>
+          </div>
+          <h3>预约列表</h3>
+          <table border="1" cellpadding="10" style="width:100%;border-collapse:collapse;">
+            <tr><th>商家</th><th>姓名</th><th>电话</th><th>日期</th><th>状态</th><th>操作</th></tr>
+            <tr v-for="o in orders">
+              <td>{{ shops.find(s=>s.id==o.shopId)?.name }}</td>
+              <td>{{ o.username }}</td>
+              <td>{{ o.phone }}</td>
+              <td>{{ o.bookDate }}</td>
+              <td>{{ o.status }}</td>
+              <td><button @click="confirm(o.id)" v-if="o.status=='待确认'">确认</button></td>
+            </tr>
+          </table>
+        </div>
+      `
+    }).mount('#app')
+  </script>
+</body>
+</html>
